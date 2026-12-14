@@ -1,0 +1,6 @@
+{
+  "name": "READLY",
+  "description": "AI-powered ebook reader and personal reading companion with inline annotations, context notes, book-specific memory, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

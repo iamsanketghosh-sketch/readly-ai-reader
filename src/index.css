@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-theme="warm"] {
+  --bg-main: #F8F5EF;
+  --bg-secondary: #EFEAE0;
+  --bg-elevated: #FCFBF8;
+  --text-primary: #292722;
+  --text-secondary: #6E685D;
+  --accent: #A67C52;
+  --accent-strong: #8B633C;
+  --border: #E5DED2;
+  --success: #4A6B57;
+  --danger: #9B443B;
+  --highlight-bg: rgba(234, 179, 8, 0.34);
+  --highlight-border: rgba(180, 125, 16, 0.65);
+  --highlight-text: #221D14;
+  --selection-bg: rgba(166, 124, 82, 0.22);
+  --selection-border: rgba(139, 99, 60, 0.55);
+  --annotation-text: #4F3A24;
+}
+
+[data-theme="light"] {
+  --bg-main: #FFFFFF;
+  --bg-secondary: #F5F4F1;
+  --bg-elevated: #FFFFFF;
+  --text-primary: #1F1E1B;
+  --text-secondary: #66635C;
+  --accent: #8F6740;
+  --accent-strong: #735030;
+  --border: #E6E3DC;
+  --success: #3E634D;
+  --danger: #9B3F36;
+  --highlight-bg: rgba(250, 204, 21, 0.42);
+  --highlight-border: rgba(190, 130, 8, 0.65);
+  --highlight-text: #1B1810;
+  --selection-bg: rgba(143, 103, 64, 0.18);
+  --selection-border: rgba(115, 80, 48, 0.5);
+  --annotation-text: #493520;
+}
+
+[data-theme="dark"] {
+  --bg-main: #181715;
+  --bg-secondary: #22201D;
+  --bg-elevated: #272420;
+  --text-primary: #EAE5DC;
+  --text-secondary: #A69F93;
+  --accent: #C79E72;
+  --accent-strong: #D9B48B;
+  --border: #332F2A;
+  --success: #7CA58B;
+  --danger: #D67A70;
+  --highlight-bg: rgba(232, 176, 66, 0.34);
+  --highlight-border: rgba(242, 195, 92, 0.78);
+  --highlight-text: #FFF8EA;
+  --selection-bg: rgba(147, 179, 216, 0.26);
+  --selection-border: rgba(147, 179, 216, 0.65);
+  --annotation-text: #E5C8A6;
+}
+
+html,
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  overscroll-behavior-y: none;
+}
+
+[data-theme="dark"] body {
+  letter-spacing: 0.008em;
+}
+
+.font-serif-editorial {
+  font-family: "Lora", Georgia, "Times New Roman", serif;
+}
+
+.font-reader-lora {
+  font-family: "Lora", Georgia, serif;
+}
+
+.font-reader-source-serif {
+  font-family: "Source Serif 4", Georgia, serif;
+}
+
+.font-reader-jakarta {
+  font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
+}
+
+.font-reader-georgia {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.font-mono-tabular {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

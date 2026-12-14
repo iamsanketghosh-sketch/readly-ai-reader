@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private reading preferences and aggregate reading metrics for a READLY user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "theme": { "type": "string", "enum": ["warm", "light", "dark"] },
+        "fontSize": { "type": "number" },
+        "fontFamily": { "type": "string", "enum": ["lora", "source-serif", "jakarta", "georgia"] },
+        "lineHeight": { "type": "number" },
+        "paragraphSpacing": { "type": "number" },
+        "annotationIntensity": { "type": "string", "enum": ["light", "standard", "comprehensive"] },
+        "totalReadingSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "theme", "fontSize", "fontFamily", "lineHeight", "paragraphSpacing", "annotationIntensity", "totalReadingSeconds", "createdAt", "updatedAt"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "An imported book in a user's private library with reading position and progress.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "author": { "type": "string", "maxLength": 180 },
+        "sourceType": { "type": "string", "enum": ["pdf", "epub", "images"] },
+        "sourceFileName": { "type": "string", "maxLength": 260 },
+        "status": { "type": "string", "enum": ["reading", "completed", "want_to_read"] },
+        "totalPages": { "type": "integer" },
+        "currentPage": { "type": "integer" },
+        "progressPercent": { "type": "number" },
+        "chapterCount": { "type": "integer" },
+        "readingTimeSeconds": { "type": "number" },
+        "coverDataUrl": { "type": "string", "maxLength": 200000 },
+        "lastOpenedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "author", "sourceType", "sourceFileName", "status", "totalPages", "currentPage", "progressPercent", "chapterCount", "readingTimeSeconds", "coverDataUrl", "lastOpenedAt", "createdAt", "updatedAt"]
+    },
+    "BookPage": {
+      "title": "BookPage",
+      "description": "Immutable extracted original text for a single page or section of a book.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pageNumber": { "type": "integer" },
+        "chapterTitle": { "type": "string", "maxLength": 240 },
+        "sourceRef": { "type": "string", "maxLength": 120 },
+        "originalText": { "type": "string", "maxLength": 60000 },
+        "wordCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "bookId", "pageNumber", "chapterTitle", "sourceRef", "originalText", "wordCount", "createdAt", "updatedAt"]
+    },
+    "PageAnnotation": {
+      "title": "PageAnnotation",
+      "description": "Cached AI inline annotations and context notes for a page and intensity level.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pageNumber": { "type": "integer" },
+        "intensity": { "type": "string", "enum": ["light", "standard", "comprehensive"] },
+        "reconstructedOpening": { "type": "string", "maxLength": 2000 },
+        "annotatedParagraphs": { "type": "array" },
+        "contextNotes": { "type": "object" },
+        "modelUsed": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "bookId", "pageNumber", "intensity", "reconstructedOpening", "annotatedParagraphs", "contextNotes", "modelUsed", "createdAt", "updatedAt"]
+    },
+    "BookMemory": {
+      "title": "BookMemory",
+      "description": "Persistent structured knowledge graph for a book: chapters, people, concepts, themes, and chronology.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapters": { "type": "array" },
+        "people": { "type": "array" },
+        "concepts": { "type": "array" },
+        "themes": { "type": "array" },
+        "chronology": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "bookId", "chapters", "people", "concepts", "themes", "chronology", "createdAt", "updatedAt"]
+    },
+    "CompanionMessage": {
+      "title": "CompanionMessage",
+      "description": "A single message in a book's AI Companion conversation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 20000 },
+        "pageNumber": { "type": "integer" },
+        "selectedPassage": { "type": "string", "maxLength": 4000 },
+        "fromBook": { "type": "string", "maxLength": 8000 },
+        "externalContext": { "type": "string", "maxLength": 8000 },
+        "interpretation": { "type": "string", "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "bookId", "role", "content", "pageNumber", "selectedPassage", "fromBook", "externalContext", "interpretation", "createdAt"]
+    },
+    "SavedItem": {
+      "title": "SavedItem",
+      "description": "A saved bookmark, highlighted passage, personal note, or saved AI explanation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookTitle": { "type": "string", "maxLength": 240 },
+        "type": { "type": "string", "enum": ["bookmark", "highlight", "note", "explanation"] },
+        "chapterTitle": { "type": "string", "maxLength": 240 },
+        "pageNumber": { "type": "integer" },
+        "sourceRef": { "type": "string", "maxLength": 120 },
+        "passage": { "type": "string", "maxLength": 4000 },
+        "note": { "type": "string", "maxLength": 8000 },
+        "aiContent": { "type": "string", "maxLength": 12000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "bookId", "bookTitle", "type", "chapterTitle", "pageNumber", "sourceRef", "passage", "note", "aiContent", "createdAt", "updatedAt"]
+    },
+    "ReadingActivity": {
+      "title": "ReadingActivity",
+      "description": "Recent reading session or milestone event for a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookTitle": { "type": "string", "maxLength": 240 },
+        "action": { "type": "string", "enum": ["imported", "read", "completed", "annotated", "saved"] },
+        "pageNumber": { "type": "integer" },
+        "durationSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "bookId", "bookTitle", "action", "pageNumber", "durationSeconds", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and reader preferences."
+    },
+    "/users/{userId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Private user library books."
+    },
+    "/users/{userId}/books/{bookId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/BookPage" },
+      "description": "Extracted original book pages."
+    },
+    "/users/{userId}/books/{bookId}/annotations/{annotationId}": {
+      "schema": { "$ref": "#/entities/PageAnnotation" },
+      "description": "Cached AI annotations and context notes per page and intensity."
+    },
+    "/users/{userId}/books/{bookId}/memory/{memoryId}": {
+      "schema": { "$ref": "#/entities/BookMemory" },
+      "description": "Persistent structured knowledge graph per book."
+    },
+    "/users/{userId}/books/{bookId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CompanionMessage" },
+      "description": "AI Book Companion conversation history."
+    },
+    "/users/{userId}/savedItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedItem" },
+      "description": "User bookmarks, highlights, personal notes, and saved AI explanations."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/ReadingActivity" },
+      "description": "Recent reading activity entries."
+    }
+  }
+}

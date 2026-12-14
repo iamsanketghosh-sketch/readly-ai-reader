@@ -1,0 +1,442 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function bookExists(userId, bookId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/books/$(bookId));
+    }
+
+    // Validation Blueprints (Pillar 2 + Pillar 5)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'theme', 'fontSize', 'fontFamily',
+          'lineHeight', 'paragraphSpacing', 'annotationIntensity',
+          'totalReadingSeconds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'theme', 'fontSize', 'fontFamily',
+          'lineHeight', 'paragraphSpacing', 'annotationIntensity',
+          'totalReadingSeconds', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.theme in ['warm', 'light', 'dark']
+        && data.fontSize is number && data.fontSize >= 12 && data.fontSize <= 32
+        && data.fontFamily in ['lora', 'source-serif', 'jakarta', 'georgia']
+        && data.lineHeight is number && data.lineHeight >= 1.2 && data.lineHeight <= 2.4
+        && data.paragraphSpacing is number && data.paragraphSpacing >= 8 && data.paragraphSpacing <= 36
+        && data.annotationIntensity in ['light', 'standard', 'comprehensive']
+        && data.totalReadingSeconds is number && data.totalReadingSeconds >= 0 && data.totalReadingSeconds <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBook(data, userId, bookId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'author', 'sourceType', 'sourceFileName',
+          'status', 'totalPages', 'currentPage', 'progressPercent',
+          'chapterCount', 'readingTimeSeconds', 'coverDataUrl',
+          'lastOpenedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'author', 'sourceType', 'sourceFileName',
+          'status', 'totalPages', 'currentPage', 'progressPercent',
+          'chapterCount', 'readingTimeSeconds', 'coverDataUrl',
+          'lastOpenedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == bookId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.author is string && data.author.size() <= 180
+        && data.sourceType in ['pdf', 'epub', 'images']
+        && data.sourceFileName is string && data.sourceFileName.size() <= 260
+        && data.status in ['reading', 'completed', 'want_to_read']
+        && data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 10000
+        && data.currentPage is int && data.currentPage >= 1 && data.currentPage <= data.totalPages
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && data.chapterCount is int && data.chapterCount >= 0 && data.chapterCount <= 2000
+        && data.readingTimeSeconds is number && data.readingTimeSeconds >= 0 && data.readingTimeSeconds <= 100000000
+        && data.coverDataUrl is string && data.coverDataUrl.size() <= 200000
+        && data.lastOpenedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookPage(data, userId, bookId, pageId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'bookId', 'pageNumber', 'chapterTitle',
+          'sourceRef', 'originalText', 'wordCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'bookId', 'pageNumber', 'chapterTitle',
+          'sourceRef', 'originalText', 'wordCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == pageId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.bookId is string && data.bookId == bookId && isValidId(data.bookId)
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 10000
+        && data.chapterTitle is string && data.chapterTitle.size() <= 240
+        && data.sourceRef is string && data.sourceRef.size() <= 120
+        && data.originalText is string && data.originalText.size() <= 60000
+        && data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 50000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContextNotes(notes) {
+      return notes is map
+        && notes.keys().hasAll(['whatHappened', 'whyItMatters', 'characterAndThemes', 'historicalContext', 'connectionToPrevious'])
+        && notes.keys().hasOnly(['whatHappened', 'whyItMatters', 'characterAndThemes', 'historicalContext', 'connectionToPrevious'])
+        && notes.whatHappened is string && notes.whatHappened.size() <= 2000
+        && notes.whyItMatters is string && notes.whyItMatters.size() <= 2000
+        && notes.characterAndThemes is string && notes.characterAndThemes.size() <= 2000
+        && notes.historicalContext is string && notes.historicalContext.size() <= 2000
+        && notes.connectionToPrevious is string && notes.connectionToPrevious.size() <= 2000;
+    }
+
+    function isValidPageAnnotation(data, userId, bookId, annotationId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'bookId', 'pageNumber', 'intensity',
+          'reconstructedOpening', 'annotatedParagraphs', 'contextNotes',
+          'modelUsed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'bookId', 'pageNumber', 'intensity',
+          'reconstructedOpening', 'annotatedParagraphs', 'contextNotes',
+          'modelUsed', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == annotationId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.bookId is string && data.bookId == bookId && isValidId(data.bookId)
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 10000
+        && data.intensity in ['light', 'standard', 'comprehensive']
+        && data.reconstructedOpening is string && data.reconstructedOpening.size() <= 2000
+        && data.annotatedParagraphs is list && data.annotatedParagraphs.size() <= 120
+        && (data.annotatedParagraphs.size() == 0 || (data.annotatedParagraphs[0] is string && data.annotatedParagraphs[0].size() <= 12000))
+        && isValidContextNotes(data.contextNotes)
+        && data.modelUsed is string && data.modelUsed.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookMemory(data, userId, bookId, memoryId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'bookId', 'chapters', 'people',
+          'concepts', 'themes', 'chronology', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'bookId', 'chapters', 'people',
+          'concepts', 'themes', 'chronology', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == memoryId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.bookId is string && data.bookId == bookId && isValidId(data.bookId)
+        && data.chapters is list && data.chapters.size() <= 150
+        && (data.chapters.size() == 0 || data.chapters[0] is map)
+        && data.people is list && data.people.size() <= 150
+        && (data.people.size() == 0 || data.people[0] is map)
+        && data.concepts is list && data.concepts.size() <= 200
+        && (data.concepts.size() == 0 || data.concepts[0] is map)
+        && data.themes is list && data.themes.size() <= 80
+        && (data.themes.size() == 0 || (data.themes[0] is string && data.themes[0].size() <= 300))
+        && data.chronology is list && data.chronology.size() <= 200
+        && (data.chronology.size() == 0 || data.chronology[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanionMessage(data, userId, bookId, messageId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'bookId', 'role', 'content', 'pageNumber',
+          'selectedPassage', 'fromBook', 'externalContext', 'interpretation', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'bookId', 'role', 'content', 'pageNumber',
+          'selectedPassage', 'fromBook', 'externalContext', 'interpretation', 'createdAt'
+        ])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.bookId is string && data.bookId == bookId && isValidId(data.bookId)
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 20000
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 10000
+        && data.selectedPassage is string && data.selectedPassage.size() <= 4000
+        && data.fromBook is string && data.fromBook.size() <= 8000
+        && data.externalContext is string && data.externalContext.size() <= 8000
+        && data.interpretation is string && data.interpretation.size() <= 8000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSavedItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'bookId', 'bookTitle', 'type', 'chapterTitle',
+          'pageNumber', 'sourceRef', 'passage', 'note', 'aiContent',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'bookId', 'bookTitle', 'type', 'chapterTitle',
+          'pageNumber', 'sourceRef', 'passage', 'note', 'aiContent',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == itemId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.bookId is string && isValidId(data.bookId)
+        && data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 240
+        && data.type in ['bookmark', 'highlight', 'note', 'explanation']
+        && data.chapterTitle is string && data.chapterTitle.size() <= 240
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 10000
+        && data.sourceRef is string && data.sourceRef.size() <= 120
+        && data.passage is string && data.passage.size() <= 4000
+        && data.note is string && data.note.size() <= 8000
+        && data.aiContent is string && data.aiContent.size() <= 12000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReadingActivity(data, userId, activityId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'bookId', 'bookTitle', 'action',
+          'pageNumber', 'durationSeconds', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'bookId', 'bookTitle', 'action',
+          'pageNumber', 'durationSeconds', 'createdAt'
+        ])
+        && data.id is string && data.id == activityId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.bookId is string && isValidId(data.bookId)
+        && data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 240
+        && data.action in ['imported', 'read', 'completed', 'annotated', 'saved']
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 10000
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Private User Profile & Reader Preferences
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Preferences
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'theme', 'fontSize', 'fontFamily',
+            'lineHeight', 'paragraphSpacing', 'annotationIntensity', 'updatedAt'
+          ])
+          // Action: Update Reading Time
+          || incoming().diff(existing()).affectedKeys().hasOnly(['totalReadingSeconds', 'updatedAt'])
+        );
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // 2. Private User Books
+      match /books/{bookId} {
+        allow get: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(bookId)
+          && isValidBook(incoming(), userId, bookId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().lastOpenedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(bookId)
+          && isValidBook(incoming(), userId, bookId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().sourceType == existing().sourceType
+          && incoming().sourceFileName == existing().sourceFileName
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit Book Metadata
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'coverDataUrl', 'status', 'updatedAt'])
+            // Action: Save Reading Progress
+            || incoming().diff(existing()).affectedKeys().hasOnly(['currentPage', 'progressPercent', 'status', 'readingTimeSeconds', 'lastOpenedAt', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(bookId) && isVerifiedOwner(userId);
+
+        // 3. Extracted Original Book Pages
+        match /pages/{pageId} {
+          allow get: if isValidId(userId) && isValidId(bookId) && isValidId(pageId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.userId == request.auth.uid && resource.data.bookId == bookId;
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(bookId)
+            && isValidId(pageId)
+            && isValidBookPage(incoming(), userId, bookId, pageId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && bookExists(userId, bookId);
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(bookId)
+            && isValidId(pageId)
+            && isValidBookPage(incoming(), userId, bookId, pageId)
+            && incoming().id == existing().id
+            && incoming().userId == existing().userId
+            && incoming().bookId == existing().bookId
+            && incoming().pageNumber == existing().pageNumber
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['originalText', 'wordCount', 'chapterTitle', 'updatedAt'])
+            && bookExists(userId, bookId);
+          allow delete: if isValidId(userId) && isValidId(bookId) && isValidId(pageId) && isVerifiedOwner(userId);
+        }
+
+        // 4. Cached AI Page Annotations
+        match /annotations/{annotationId} {
+          allow get: if isValidId(userId) && isValidId(bookId) && isValidId(annotationId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.userId == request.auth.uid && resource.data.bookId == bookId;
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(bookId)
+            && isValidId(annotationId)
+            && isValidPageAnnotation(incoming(), userId, bookId, annotationId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && bookExists(userId, bookId);
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(bookId)
+            && isValidId(annotationId)
+            && isValidPageAnnotation(incoming(), userId, bookId, annotationId)
+            && incoming().id == existing().id
+            && incoming().userId == existing().userId
+            && incoming().bookId == existing().bookId
+            && incoming().pageNumber == existing().pageNumber
+            && incoming().intensity == existing().intensity
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'reconstructedOpening', 'annotatedParagraphs', 'contextNotes', 'modelUsed', 'updatedAt'
+            ])
+            && bookExists(userId, bookId);
+          allow delete: if isValidId(userId) && isValidId(bookId) && isValidId(annotationId) && isVerifiedOwner(userId);
+        }
+
+        // 5. Deep Book-Specific Memory
+        match /memory/{memoryId} {
+          allow get: if isValidId(userId) && isValidId(bookId) && isValidId(memoryId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.userId == request.auth.uid && resource.data.bookId == bookId;
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(bookId)
+            && isValidId(memoryId)
+            && isValidBookMemory(incoming(), userId, bookId, memoryId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && bookExists(userId, bookId);
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(bookId)
+            && isValidId(memoryId)
+            && isValidBookMemory(incoming(), userId, bookId, memoryId)
+            && incoming().id == existing().id
+            && incoming().userId == existing().userId
+            && incoming().bookId == existing().bookId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'chapters', 'people', 'concepts', 'themes', 'chronology', 'updatedAt'
+            ])
+            && bookExists(userId, bookId);
+          allow delete: if isValidId(userId) && isValidId(bookId) && isValidId(memoryId) && isVerifiedOwner(userId);
+        }
+
+        // 6. AI Book Companion Messages
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(bookId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.userId == request.auth.uid && resource.data.bookId == bookId;
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(bookId)
+            && isValidId(messageId)
+            && isValidCompanionMessage(incoming(), userId, bookId, messageId)
+            && incoming().createdAt == request.time
+            && bookExists(userId, bookId);
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(bookId) && isValidId(messageId) && isVerifiedOwner(userId);
+        }
+      }
+
+      // 7. Saved Content (Bookmarks, Highlights, Notes, Explanations)
+      match /savedItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidSavedItem(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidSavedItem(incoming(), userId, itemId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().bookId == existing().bookId
+          && incoming().type == existing().type
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'passage', 'aiContent', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isVerifiedOwner(userId);
+      }
+
+      // 8. Reading Activity Log
+      match /activity/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(activityId)
+          && isValidReadingActivity(incoming(), userId, activityId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(activityId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}
